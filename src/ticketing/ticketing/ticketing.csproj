@@ -8,11 +8,6 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
-        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="Domain\" />
     </ItemGroup>
 
 </Project>
