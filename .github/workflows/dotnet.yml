@@ -1,0 +1,111 @@
+name: .NET
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOLUTION: src/ticketing/ticketing.slnx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and audit dependencies
+        run: dotnet restore "$SOLUTION" -p:NuGetAudit=true -p:NuGetAuditMode=all -p:WarningsAsErrors=NU1903%3BNU1904
+
+      - name: Build, static analysis and nullable checks
+        run: dotnet build "$SOLUTION" --configuration Release --no-restore -p:EnableNETAnalyzers=true -p:WarningsAsErrors=nullable -warnaserror
+
+      - name: Code formatting
+        run: dotnet format whitespace "$SOLUTION" --verify-no-changes --no-restore
+
+      - name: Test
+        id: tests
+        if: hashFiles('tests/**/*.csproj') != ''
+        run: >-
+          dotnet test "$SOLUTION" --configuration Release --no-build
+          --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/results"
+          -- RunConfiguration.TreatNoTestsAsError=true
+
+      - name: Code coverage
+        if: always() && steps.tests.outcome != 'skipped'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $reports = Get-ChildItem "$env:RUNNER_TEMP/results" -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue
+          if (!$reports) { "Покрытие недоступно" >> $env:GITHUB_STEP_SUMMARY }
+          foreach ($file in $reports) {
+            $stats = ([xml](Get-Content -Raw $file.FullName)).coverage
+            $rate = [double]$stats.'line-rate'
+            "Покрытие строк: {0:P1} ({1} из {2})" -f $rate, $stats.'lines-covered', $stats.'lines-valid' >> $env:GITHUB_STEP_SUMMARY
+          }
+
+  secrets:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan changed commits with Gitleaks
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o scan.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scan.tar.gz" | sha256sum --check
+          tar -xzf scan.tar.gz gitleaks
+          ./gitleaks git "$GITHUB_WORKSPACE" --log-opts="$BASE..$GITHUB_SHA" --redact=100 --no-banner
+
+  validation:
+    name: PR validation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Check issue and description
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, re, subprocess
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              pr = json.load(event)["pull_request"]
+          body = re.sub(r"<!--.*?-->", "", pr["body"] or "", flags=re.S).replace("\r", "")
+          link = re.search(r"(?im)^\s*(?:closes|fixes|resolves)\s+#([1-9]\d*)\s*$", body)
+          if not link:
+              raise SystemExit("Добавь отдельную строку Closes #номер в описание PR.")
+          path = f'repos/{os.environ["GITHUB_REPOSITORY"]}/issues/{link[1]}'
+          issue = json.loads(subprocess.check_output(["gh", "api", path]))
+          if "pull_request" in issue:
+              raise SystemExit("Укажи номер Issue, а не PR.")
+          for heading in ("Что изменилось и зачем", "Как проверить"):
+              section = re.search(rf"^## {heading}[ \t]*\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+              if not section or not section[1].strip():
+                  raise SystemExit(f"Заполни раздел «{heading}».")
+          if pr["additions"] + pr["deletions"] > 400:
+              print("::warning::PR больше 400 строк. Проверь, можно ли разделить изменения.")

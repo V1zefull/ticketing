@@ -1,0 +1,43 @@
+name: Задача
+description: Опиши один сценарий и признаки того, что он работает.
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Описание задачи
+      description: Кто выполняет действие и зачем?
+      placeholder: Покупателю нужно время на оплату выбранного места.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+      placeholder: Сервис удерживает место за покупателем 10 минут и возвращает срок оплаты.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Какие результаты можно проверить на ревью?
+      placeholder: |
+        - [ ] Если А7 свободно, при выборе в 19:00 покупатель получает бронь до 19:10.
+        - [ ] Если другой покупатель выбирает А7 на тот же концерт в 19:01, сервис возвращает ошибку занятости. Первая бронь сохраняется.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Сценарии тестирования
+      description: Как воспроизвести успешный и граничный случаи?
+      placeholder: Установить тестовые часы на 19:00, создать бронь, перевести часы на минуту и повторить запрос от другого покупателя.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Что оставляем на потом
+      placeholder: Оплата, отмена и карта зала пойдут в отдельные задачи.
+    validations:
+      required: true
