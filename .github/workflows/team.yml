@@ -1,0 +1,46 @@
+name: Ticketing
+
+on:
+  issues:
+    types: [opened, reopened, closed]
+  create:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, edited, synchronize, ready_for_review, converted_to_draft, review_requested, review_request_removed, closed]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'V1zefull/ticketing' &&
+      (!github.event.pull_request || (github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository)) &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: ticketing-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+      cancel-in-progress: false
+    steps:
+      # Привилегированная задача читает только доверенную версию из main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/automation
+      - name: Assign participants and update review status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/automation/team.mjs
+      - name: Sync the project
+        env:
+          GH_TOKEN: ${{ secrets.TICKETING_PROJECT_TOKEN }}
+        run: node .github/automation/board.mjs
