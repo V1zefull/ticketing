@@ -1,7 +1,10 @@
-﻿namespace ticketing.Domain;
+﻿using ticketing.Domain.Entities;
+
+namespace ticketing.Domain.Services;
 
 public sealed class SeatHoldService(TimeProvider clock)
 {
+    private static readonly TimeSpan HoldDuration = TimeSpan.FromMinutes(10);
 
     private readonly object _gate = new();
     
@@ -14,9 +17,9 @@ public sealed class SeatHoldService(TimeProvider clock)
             var key = (flightId, seatNumber);
             var now = clock.GetUtcNow();
 
-            if (_holds.TryGetValue(key, out var exiting) && exiting.ExpiresAt > now)
+            if (_holds.TryGetValue(key, out var existingHold) && existingHold.ExpiresAt > now)
             {
-                return exiting.UserId == userId ? exiting : null;
+                return existingHold.UserId == userId ? existingHold : null;
             }
 
             var hold = new SeatHold(
@@ -24,7 +27,7 @@ public sealed class SeatHoldService(TimeProvider clock)
                 flightId,
                 seatNumber,
                 userId,
-                now.AddMinutes(10)
+                now.Add(HoldDuration)
             );
             
             _holds[key] = hold;

@@ -1,5 +1,7 @@
 ﻿
 using Microsoft.Extensions.Time.Testing;
+using ticketing.Domain.Entities;
+using ticketing.Domain.Services;
 
 namespace ticketing.Domain.Tests;
 
