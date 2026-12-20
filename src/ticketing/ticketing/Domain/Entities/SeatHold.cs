@@ -1,4 +1,4 @@
-﻿namespace ticketing.Domain.Entities;
+namespace ticketing.Domain.Entities;
 
 public sealed record SeatHold(
     Guid HoldId,

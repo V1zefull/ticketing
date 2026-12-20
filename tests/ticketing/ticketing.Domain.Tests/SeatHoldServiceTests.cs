@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.Extensions.Time.Testing;
 using ticketing.Domain.Entities;
 using ticketing.Domain.Services;
@@ -14,10 +14,10 @@ public class SeatHoldServiceTests
         var now = new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
         var clock = new FakeTimeProvider(now);
         var service = new SeatHoldService(clock);
-        
+
         // Act
         var firstHold = service.TryHold("flt-123", "1A", "user-1");
-        
+
         // Assert
         var hold = Assert.IsType<SeatHold>(firstHold);
         Assert.NotEqual(Guid.Empty, hold.HoldId);
@@ -27,17 +27,17 @@ public class SeatHoldServiceTests
         Assert.Equal(now.AddMinutes(10), hold.ExpiresAt);
 
     }
-    
+
     [Fact]
     public void TryHold_WhenSeatIsHeldByAnotherUser_ReturnsNull()
     {
         var now = new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
         var clock = new FakeTimeProvider(now);
         var service = new SeatHoldService(clock);
-        
+
         var firstHold = service.TryHold("flt-123", "1A", "user-1");
         var secondHold = service.TryHold("flt-123", "1A", "user-2");
-        
+
         Assert.NotNull(firstHold);
         Assert.Null(secondHold);
     }
