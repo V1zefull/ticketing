@@ -17,10 +17,10 @@
 Для локальной проверки из корня используй .NET SDK 10.
 
 ```sh
-dotnet restore src/ticketing/ticketing.slnx
-dotnet build src/ticketing/ticketing.slnx --configuration Release --no-restore -warnaserror
-dotnet format whitespace src/ticketing/ticketing.slnx --verify-no-changes --no-restore
-dotnet test src/ticketing/ticketing.slnx --configuration Release --no-build
+dotnet restore ticketing.slnx
+dotnet build ticketing.slnx --configuration Release --no-restore -warnaserror
+dotnet format whitespace ticketing.slnx --verify-no-changes --no-restore
+dotnet test ticketing.slnx --configuration Release --no-build
 ```
 
 ## Комментарии на ревью

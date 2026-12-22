@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/ticketing/ticketing/ticketing.csproj" />
+  <Project Path="tests/ticketing/ticketing.Domain.Tests/ticketing.Domain.Tests.csproj" />
+</Solution>
