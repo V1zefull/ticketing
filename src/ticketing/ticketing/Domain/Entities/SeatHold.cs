@@ -2,8 +2,7 @@ namespace ticketing.Domain.Entities;
 
 public sealed record SeatHold(
     Guid HoldId,
-    string FlightId,
-    string SeatNumber,
+    Seat Seat,
     string UserId,
     DateTimeOffset ExpiresAt
 );
